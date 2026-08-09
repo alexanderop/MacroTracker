@@ -1,146 +1,196 @@
 import { Result, Schema } from 'effect'
 
-/**
- * What a note *is*, defined once as a Schema.
- *
- * This module owns the shape; `schema.ts` owns the Dexie tables and imports
- * the types from here. Keeping the definition on this side means the pure
- * decoding rules carry no Dexie dependency — they run in the Node unit tier
- * without IndexedDB — and, more importantly, that there is exactly one
- * description of a note. Dexie's table typing, the read-path decode in the
- * repository, and backup validation all derive from it, so they cannot drift
- * apart the way a hand-written type and a hand-written schema silently do.
- */
-
-/**
- * Epoch milliseconds — a non-negative safe integer, which is exactly what
- * `Date.now()` and `Clock.currentTimeMillis` return.
- *
- * `Schema.Number` would have been the obvious field type and is the wrong one:
- * it accepts `NaN` and `±Infinity`. A row with `updatedAt: NaN` decodes
- * cleanly and then poisons everything downstream — every comparison against
- * NaN is false, so the note sorts into an arbitrary position, and `noteAge`
- * renders it as a bucket count of NaN. Since IndexedDB is untrusted input,
- * "a timestamp is a real point in time" has to be a rule the schema enforces
- * rather than an assumption its readers make. `Schema.Natural` (safe integer,
- * ≥ 0) is that rule; no value this app has ever written fails it.
- */
 const Timestamp = Schema.Natural
 
 /**
- * Current on-disk shape of a note (schema v2). Not exported: `Note` below is
- * the name the rest of the app uses, and `StoredDbNote` is what actually
- * crosses the storage boundary.
+ * A macro figure as it is *logged*: whole units. Everything the app displays is
+ * rounded anyway, and keeping the stored value integral is what lets a day's
+ * totals be a plain sum rather than a sum-then-round — three entries of 10.4 g
+ * protein must not read as 31 g in the timeline and 31.2 g in the header.
  */
-// Emptying these fields is caught, but not by a failing assertion: it makes
-// `DbNote.fields.pinned` undefined, so `Schema.optionalKey` throws while
-// `StoredDbNote` is still being constructed and every test file that imports
-// this module fails to load. Stryker's vitest runner reads the results of the
-// tests it collected, and there are none — see docs/mutation-testing.md.
-// Stryker disable next-line ObjectLiteral: killed at import time, which the runner cannot observe
-const DbNote = Schema.Struct({
-  id: Schema.NonEmptyString,
-  title: Schema.String,
-  body: Schema.String,
-  pinned: Schema.Boolean,
+const MacroAmount = Schema.Natural
+
+/**
+ * A macro figure per 100 g, which is a *rate* and genuinely fractional: Open
+ * Food Facts reports protein to one decimal, and rounding a rate before scaling
+ * it compounds — 10.6 g/100 g logged as 11 is a 4% error on every portion ever
+ * weighed against it.
+ */
+const MacroRate = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0))
+
+/** A weighed portion. Zero grams is not a portion, it is a missing measurement. */
+const Grams = Schema.Finite.check(Schema.isGreaterThan(0))
+
+export const Meal = Schema.Literals(['breakfast', 'lunch', 'dinner', 'snack'])
+export type Meal = typeof Meal.Type
+
+/** The four macros per 100 g of a food — the shape a portion is scaled from. */
+export const MacroRates = Schema.Struct({
+  calories: MacroRate,
+  protein: MacroRate,
+  carbs: MacroRate,
+  fat: MacroRate,
+})
+
+export interface MacroRates extends Schema.Schema.Type<typeof MacroRates> {}
+
+/**
+ * A food in the user's library: reusable, per 100 g, and *separate* from the
+ * entries that reference it.
+ *
+ * The split is what makes logging the same yoghurt twice cheaper the second
+ * time, and it is also why an entry carries its own macros rather than a
+ * foreign key alone — see `FoodEntryDraft.foodId`.
+ */
+export const FoodDraft = Schema.Struct({
+  name: Schema.Trim.check(Schema.isNonEmpty()),
+  brand: Schema.NullOr(Schema.String),
+  per100g: MacroRates,
+  /** The portion offered first when this food is picked again. */
+  servingGrams: Grams,
   createdAt: Timestamp,
-  updatedAt: Timestamp,
+  /** Drives the "recents" list the search panel opens on. */
+  lastUsedAt: Timestamp,
 })
 
-interface DbNote extends Schema.Schema.Type<typeof DbNote> {}
+export interface FoodDraft extends Schema.Schema.Type<typeof FoodDraft> {}
 
-/**
- * What may actually come back from disk: rows written by schema v1 lack
- * `pinned` and `updatedAt`. The Dexie upgrade in schema.ts backfills live
- * rows, but old JSON backups can re-introduce v1 rows at import time — so all
- * reads still go through `toNote`, which normalizes either shape. Relaxing
- * exactly those two fields off `DbNote.fields` is what keeps "the stored shape
- * is the current shape minus what v1 didn't have" true by construction.
- */
-export const StoredDbNote = Schema.Struct({
-  ...DbNote.fields,
-  pinned: Schema.optionalKey(DbNote.fields.pinned),
-  updatedAt: Schema.optionalKey(DbNote.fields.updatedAt),
+export const StoredFood = Schema.Struct({
+  ...FoodDraft.fields,
+  id: Schema.NonEmptyString,
+  name: Schema.String,
 })
 
-export interface StoredDbNote extends Schema.Schema.Type<typeof StoredDbNote> {}
+export interface StoredFood extends Schema.Schema.Type<typeof StoredFood> {}
+export type Food = StoredFood
 
-/** Domain shape the app works with — always complete. */
-export type Note = DbNote
+export const decodeStoredFood = Schema.decodeUnknownEffect(StoredFood)
+export const decodeFoodDraft = Schema.decodeUnknownEffect(FoodDraft)
+
+export const FoodEntryDraft = Schema.Struct({
+  name: Schema.Trim.check(Schema.isNonEmpty()),
+  meal: Meal,
+  calories: MacroAmount,
+  protein: MacroAmount,
+  carbs: MacroAmount,
+  fat: MacroAmount,
+  loggedAt: Timestamp,
+  /**
+   * The brand shown beside the name, when the food came from a library entry or
+   * a scan. `null` for anything typed by hand.
+   */
+  brand: Schema.NullOr(Schema.String),
+  /**
+   * The portion the macros above were scaled from, or `null` for an entry whose
+   * macros *are* the whole truth — a quick add, and every entry written before
+   * portions existed.
+   */
+  grams: Schema.NullOr(Grams),
+  /**
+   * The library food this came from, when there is one.
+   *
+   * Provenance only: the macros above are a *snapshot*, deliberately copied
+   * rather than read through this id. Correcting a food's per-100 g figures next
+   * month must not silently rewrite what last month's days say you ate.
+   */
+  foodId: Schema.NullOr(Schema.NonEmptyString),
+})
+
+export interface FoodEntryDraft extends Schema.Schema.Type<typeof FoodEntryDraft> {}
 
 /**
- * Validates one untrusted row. IndexedDB is not a trusted store: rows survive
- * app versions, get restored with a profile, and are editable from devtools,
- * so what comes back is `unknown` no matter what the table's TypeScript type
- * claims. Decoding here is what stops a row with a numeric title from being
- * rendered as a note and then written back out into the user's next backup.
+ * A stored row is its draft plus the id Dexie assigned. Spread rather than
+ * restated so a macro added to the draft cannot be silently dropped on read.
+ * `name` widens to a plain string because the write already trimmed it — a
+ * stored row is not re-trimmed, it is checked for being there at all.
+ *
+ * The three v2 fields are `optionalKey` here and required in the draft, which is
+ * the whole converter/migration contract: the Dexie `upgrade()` fills them in
+ * for rows that were on disk when the app updated, and this accepts the v1 shape
+ * for the rows that bypass it — a backup exported last month, or a row from a
+ * future sync peer. `toFoodEntry` is what turns either into a complete object.
  */
-export const decodeStoredNote = Schema.decodeUnknownEffect(StoredDbNote)
+export const StoredFoodEntry = Schema.Struct({
+  ...FoodEntryDraft.fields,
+  id: Schema.NonEmptyString,
+  name: Schema.String,
+  brand: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  grams: Schema.optionalKey(Schema.NullOr(Grams)),
+  foodId: Schema.optionalKey(Schema.NullOr(Schema.NonEmptyString)),
+})
 
-/**
- * Normalizes a decoded row (possibly written by an older schema version or
- * re-imported from an old backup) into a complete domain object. Pure and
- * total: never throws, never returns partial data — that keeps data written
- * by any historical version of the app readable ("The Long Now").
- */
-export function toNote(stored: StoredDbNote): Note {
-  return {
-    id: stored.id,
-    title: stored.title,
-    body: stored.body,
-    pinned: stored.pinned ?? false,
-    updatedAt: stored.updatedAt ?? stored.createdAt,
-    createdAt: stored.createdAt,
-  }
+export interface StoredFoodEntry extends Schema.Schema.Type<typeof StoredFoodEntry> {}
+
+/** A food entry as the app works with it: every field present. */
+export interface FoodEntry extends Omit<StoredFoodEntry, 'brand' | 'grams' | 'foodId'> {
+  readonly brand: string | null
+  readonly grams: number | null
+  readonly foodId: string | null
 }
 
 /**
- * What a caller must supply to create a note, and the one rule the domain
- * adds: a note must have a title.
+ * Normalises any shape this app has ever written into a complete entry.
  *
- * The fields are `Schema.Trim`, so decoding *normalizes* rather than merely
- * inspects — `"  Groceries  "` becomes `"Groceries"`, and a title of nothing
- * but spaces trims to empty and fails the non-empty check. That is why the
- * rule lives here and not in the form: `title.trim().length > 0` in a
- * component is a rule only that component obeys, and `Schema.NonEmptyString`
- * alone would happily accept `"   "` as a title.
+ * A v1 row has no portion and no provenance, and `null` says exactly that —
+ * inventing `grams: 100` would claim a measurement nobody took, and the timeline
+ * would start showing "100 g" under entries that were typed as bare calories.
  */
-// Stryker disable next-line ObjectLiteral: killed at import time via NotePatch's reuse of `.fields`, which the runner cannot observe
-export const NoteDraft = Schema.Struct({
-  title: Schema.Trim.check(Schema.isNonEmpty()),
-  body: Schema.Trim,
+export const toFoodEntry = (stored: StoredFoodEntry): FoodEntry => ({
+  ...stored,
+  brand: stored.brand ?? null,
+  grams: stored.grams ?? null,
+  foodId: stored.foodId ?? null,
 })
 
-export interface NoteDraft extends Schema.Schema.Type<typeof NoteDraft> {}
-
-/** Normalizes and validates a draft; the repository's only way to accept one. */
-export const decodeNoteDraft = Schema.decodeUnknownEffect(NoteDraft)
-
 /**
- * What a caller may change on an existing note. The field rules are the
- * draft's own (`NoteDraft.fields`), reused rather than restated: a patched
- * title is trimmed and must stay non-empty exactly like a created one, so
- * "a note must have a title" holds on every write path — not just create.
+ * One line of a meal about to be written: the entry, plus the library food that
+ * has to exist for it if this is the first time the user logged that food.
+ *
+ * The pair travels together because it is written together — a food whose entry
+ * failed would sit in the library as a thing the user never ate, and an entry
+ * pointing at a food that was never created would be a dangling reference in a
+ * database with no foreign keys to catch it. `NutritionRepo.commitFoodLog`
+ * writes a whole meal's worth in one transaction for exactly that reason.
+ *
+ * `newFood` set means "create this and point the entry at it"; the repository
+ * assigns the id, so `entry.foodId` is ignored in that case and carries the
+ * existing library id otherwise (or `null` for a quick add, which is macros with
+ * no food behind them).
  */
-export const NotePatch = Schema.Struct({
-  title: Schema.optionalKey(NoteDraft.fields.title),
-  body: Schema.optionalKey(NoteDraft.fields.body),
-  pinned: Schema.optionalKey(Schema.Boolean),
+// Stryker disable next-line ObjectLiteral: type-only — nothing decodes the pair, so emptying it changes no behavior. `validateBatch` decodes the two halves separately (it has to assign the food's id in between), and both of those decoders are asserted in src/__tests__/unit/db/nutritionConverters.spec.ts.
+export const FoodLogItem = Schema.Struct({
+  entry: FoodEntryDraft,
+  newFood: Schema.NullOr(FoodDraft),
 })
 
-export interface NotePatch extends Schema.Schema.Type<typeof NotePatch> {}
+export interface FoodLogItem extends Schema.Schema.Type<typeof FoodLogItem> {}
 
-/** Normalizes and validates a patch; the repository's only way to accept one. */
-export const decodeNotePatch = Schema.decodeUnknownEffect(NotePatch)
+export const decodeStoredFoodEntry = Schema.decodeUnknownEffect(StoredFoodEntry)
+export const decodeFoodEntryDraft = Schema.decodeUnknownEffect(FoodEntryDraft)
 
-const parseNoteDraft = Schema.decodeUnknownResult(NoteDraft)
+const Kilograms = Schema.Finite.check(
+  Schema.isGreaterThanOrEqualTo(30),
+  Schema.isLessThanOrEqualTo(350),
+)
 
-/**
- * Would the repository accept this draft? A form uses it to disable Save on
- * exactly the condition the write enforces, instead of restating the rule.
- * Result-based rather than Effect-based because a Vue computed is pure code
- * that wants a yes or no. The repository still validates — a UI guard is a
- * convenience, not the rule.
- */
-export const isNoteDraft = (input: { title: string; body: string }): boolean =>
-  Result.isSuccess(parseNoteDraft(input))
+export const WeightEntryDraft = Schema.Struct({
+  kilograms: Kilograms,
+  loggedAt: Timestamp,
+})
+
+export interface WeightEntryDraft extends Schema.Schema.Type<typeof WeightEntryDraft> {}
+
+export const StoredWeightEntry = Schema.Struct({
+  ...WeightEntryDraft.fields,
+  id: Schema.NonEmptyString,
+})
+
+export interface StoredWeightEntry extends Schema.Schema.Type<typeof StoredWeightEntry> {}
+export type WeightEntry = StoredWeightEntry
+
+export const decodeStoredWeightEntry = Schema.decodeUnknownEffect(StoredWeightEntry)
+export const decodeWeightEntryDraft = Schema.decodeUnknownEffect(WeightEntryDraft)
+const parseWeightEntryDraft = Schema.decodeUnknownResult(WeightEntryDraft)
+
+export const isWeightEntryDraft = (input: unknown): input is WeightEntryDraft =>
+  Result.isSuccess(parseWeightEntryDraft(input))

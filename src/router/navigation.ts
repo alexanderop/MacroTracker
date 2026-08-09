@@ -1,5 +1,5 @@
 import type { Component } from 'vue'
-import { NotebookPen, Settings } from '@lucide/vue'
+import { CircleEllipsis, CookingPot, LayoutGrid, Sparkles } from '@lucide/vue'
 import type { RouteName } from './index'
 import { RouteNames } from './index'
 
@@ -15,6 +15,8 @@ export type NavItemConfig = {
 }
 
 export const NAV_ITEMS: ReadonlyArray<NavItemConfig> = [
-  { routeName: RouteNames.notes, icon: NotebookPen, labelKey: 'nav.notes' },
-  { routeName: RouteNames.settings, icon: Settings, labelKey: 'nav.settings' },
+  { routeName: RouteNames.dashboard, icon: LayoutGrid, labelKey: 'nav.dashboard' },
+  { routeName: RouteNames.foodLog, icon: CookingPot, labelKey: 'nav.foodLog' },
+  { routeName: RouteNames.strategy, icon: Sparkles, labelKey: 'nav.strategy' },
+  { routeName: RouteNames.settings, icon: CircleEllipsis, labelKey: 'nav.more' },
 ]

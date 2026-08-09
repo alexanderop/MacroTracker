@@ -24,13 +24,13 @@ export default defineConfig({
         config: true,
       },
       manifest: {
-        name: 'Vue PWA Starter',
-        short_name: 'Starter',
-        description: 'Local-first Vue PWA starter with a complete testing strategy',
+        name: 'MacroTracker',
+        short_name: 'Macros',
+        description: 'A private, local-first nutrition and weight trend tracker',
         // Hex mirror of --primary in src/style.css (manifests can't use CSS
         // variables) — update this if the primary token's hue ever changes.
-        theme_color: '#7c3aed',
-        background_color: '#ffffff',
+        theme_color: '#df715d',
+        background_color: '#f7f6f9',
         display: 'standalone',
       },
       workbox: {

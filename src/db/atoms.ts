@@ -3,13 +3,13 @@ import type { Effect } from 'effect'
 import { dbLayer, type DbServices } from './layer'
 
 /**
- * Reactivity key for everything stored in the notes table. A mutation run
- * through `dbMutation` invalidates it, and every read atom wired with
- * `Atom.withReactivity([NOTES_KEY])` re-reads — that is what replaces the old
- * "every store method re-reads after writing" convention. A new table brings
- * its own key alongside this one.
+ * Reactivity key for the nutrition tables (`foodEntries`, `weightEntries`). A
+ * mutation run through `dbMutation` invalidates it, and every read atom wired
+ * with `Atom.withReactivity([NUTRITION_KEY])` re-reads — that is what replaces
+ * the old "every store method re-reads after writing" convention. A feature
+ * whose data is written independently brings its own key alongside this one.
  */
-export const NOTES_KEY = 'notes'
+export const NUTRITION_KEY = 'nutrition'
 
 /**
  * One Atom runtime for the whole persistence layer, built from the same
@@ -22,7 +22,7 @@ export const dbRuntime = Atom.runtime(dbLayer)
 
 /**
  * The write edge of the db: a fn atom that executes a mutation program and
- * then invalidates `NOTES_KEY`, so read atoms refresh from what is actually
+ * then invalidates `NUTRITION_KEY`, so read atoms refresh from what is actually
  * persisted.
  *
  * Effect still does not stop at the Vue boundary. The argument type only
@@ -41,5 +41,5 @@ export const dbRuntime = Atom.runtime(dbLayer)
  */
 export const dbMutation = dbRuntime.fn(
   (program: Effect.Effect<unknown, never, DbServices>) => program,
-  { reactivityKeys: [NOTES_KEY], concurrent: true },
+  { reactivityKeys: [NUTRITION_KEY], concurrent: true },
 )

@@ -14,9 +14,10 @@ import { NAV_ITEMS } from '@/router/navigation'
 import { useQuickAddStore } from '@/stores/quickAdd'
 import type { NavItem } from '@/types/navigation'
 
-// Loaded on first use so the quick-add machinery stays off the startup path.
-const QuickAddNoteSheet = defineAsyncComponent(
-  () => import('@/features/notes/components/QuickAddNoteSheet.vue'),
+// Loaded on first use so the food-logging machinery — four panels, the search
+// debounce, the food library atom — stays off the startup path.
+const FoodLogSheet = defineAsyncComponent(
+  () => import('@/features/nutrition/components/FoodLogSheet.vue'),
 )
 
 const { t } = useI18n()
@@ -49,15 +50,20 @@ const navItems = computed<Array<NavItem>>(() =>
           @click="quickAdd.open()"
         >
           <span
-            class="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-transform active:scale-95"
+            class="flex size-11 items-center justify-center rounded-full bg-foreground text-background shadow-[0_3px_14px_rgb(0_0_0/0.28)] transition-transform active:scale-95"
           >
-            <Plus :size="26" aria-hidden="true" />
+            <Plus :size="23" stroke-width="2.5" aria-hidden="true" />
           </span>
         </button>
       </template>
     </AppShell>
 
-    <QuickAddNoteSheet v-if="quickAdd.hasOpened" v-model:open="quickAdd.isOpen" />
+    <FoodLogSheet
+      v-if="quickAdd.hasOpened"
+      v-model:open="quickAdd.isOpen"
+      :initial-meal="quickAdd.initialMeal"
+      :initial-tab="quickAdd.initialTab"
+    />
     <PwaUpdatePrompt />
     <PwaInstallPrompt />
     <ToastViewport />

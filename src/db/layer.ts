@@ -1,6 +1,6 @@
 import { Layer } from 'effect'
 import { ObservabilityLayer } from '@/lib/observability'
-import { NotesRepo } from './repositories/notes'
+import { NutritionRepo } from './repositories/nutrition'
 
 /**
  * The layer stack both db runtimes are built from — the atom runtime in
@@ -12,11 +12,11 @@ import { NotesRepo } from './repositories/notes'
  * the other. Defining the stack once is what stops them drifting apart. Merge
  * new repository layers in here, and nowhere else.
  */
-export const dbLayer = Layer.merge(NotesRepo.layer, ObservabilityLayer)
+export const dbLayer = Layer.merge(NutritionRepo.layer, ObservabilityLayer)
 
 /**
  * Everything dbLayer provides — the services a db program may require.
  * `ObservabilityLayer` deliberately does not widen it: a tracer is something
  * the runtime installs, not something a program asks for.
  */
-export type DbServices = NotesRepo
+export type DbServices = NutritionRepo

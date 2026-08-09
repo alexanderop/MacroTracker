@@ -20,11 +20,19 @@
  * The values are noun phrases: the spec appends "has no violations".
  */
 export const SWEEPS = {
-  notesHome: 'notes home',
-  notesHomeWithNote: 'a note on the notes home',
+  dashboard: 'dashboard',
+  dashboardWithFood: 'dashboard with logged food',
+  foodLog: 'food log',
+  insights: 'insights',
+  strategy: 'strategy',
   toast: 'a toast',
   settings: 'settings',
-  quickAdd: 'the quick-add sheet',
+  quickAdd: 'the food sheet',
+  foodSheetStaged: 'the food sheet with a staged food',
+  foodSheetQuick: 'the food sheet’s quick tab',
+  foodSheetCustom: 'the food sheet’s custom tab',
+  foodSheetScan: 'the food sheet’s scan tab',
+  weightSheet: 'the weight sheet',
   installBanner: 'the install banner',
   installDialog: 'the install dialog',
   updateBanner: 'the update banner',
@@ -41,17 +49,30 @@ export type SweepId = keyof typeof SWEEPS
  * anyone wants checked.
  */
 export const A11Y_COVERAGE: Readonly<Record<string, SweepId>> = {
-  'App.vue': 'notesHome',
-  'components/AppShell.vue': 'notesHome',
+  'App.vue': 'dashboard',
+  'components/AppShell.vue': 'dashboard',
   'components/PageHeader.vue': 'settings',
   'components/PageLayout.vue': 'settings',
   'components/PwaInstallDialog.vue': 'installDialog',
   'components/PwaInstallPrompt.vue': 'installBanner',
   'components/PwaUpdatePrompt.vue': 'updateBanner',
   'components/ToastViewport.vue': 'toast',
-  'features/notes/components/NoteCard.vue': 'notesHomeWithNote',
-  'features/notes/components/QuickAddNoteSheet.vue': 'quickAdd',
-  'views/NotesView.vue': 'notesHome',
+  'features/nutrition/components/FoodLogSheet.vue': 'quickAdd',
+  'features/nutrition/components/FoodSearchPanel.vue': 'quickAdd',
+  // Swept in the state that has something in it: an empty tray is a line of
+  // text, and an empty budget bar is four zeroes.
+  'features/nutrition/components/FoodResultRow.vue': 'foodSheetStaged',
+  'features/nutrition/components/FoodBasketTray.vue': 'foodSheetStaged',
+  'features/nutrition/components/FoodBudgetBars.vue': 'foodSheetStaged',
+  'features/nutrition/components/FoodQuickAddPanel.vue': 'foodSheetQuick',
+  'features/nutrition/components/FoodCustomPanel.vue': 'foodSheetCustom',
+  'features/nutrition/components/FoodMacroFields.vue': 'foodSheetCustom',
+  'features/nutrition/components/FoodBarcodeScanner.vue': 'foodSheetScan',
+  'features/nutrition/components/QuickAddWeightSheet.vue': 'weightSheet',
+  'views/DashboardView.vue': 'dashboard',
+  'views/FoodLogView.vue': 'foodLog',
+  'views/InsightsView.vue': 'insights',
+  'views/StrategyView.vue': 'strategy',
   'views/SettingsView.vue': 'settings',
 }
 

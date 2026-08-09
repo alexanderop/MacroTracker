@@ -1,21 +1,47 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`accessibility tree > the quick-add sheet is a labelled dialog with a labelled form 1`] = `
-- dialog "New note":
-  - heading "New note" [level=2]
-  - paragraph: Saved locally, available offline.
-  - text: Title
-  - textbox "Title":
-    - /placeholder: What is this about?
-  - text: Note
-  - textbox "Note":
-    - /placeholder: Write it down…
-  - button "Save" [disabled]
+exports[`accessibility tree > the food sheet is a labelled dialog with a labelled search 1`] = `
+- dialog "Log food":
+  - heading "Log food" [level=2]
+  - paragraph: Search your foods, scan a barcode, or enter macros directly.
+  - button "Close"
+  - paragraph: Thu, Jan 15
+  - text: Meal
+  - combobox "Meal":
+    - option "Breakfast" [selected]
+    - option "Lunch"
+    - option "Dinner"
+    - option "Snacks"
+  - button "Log" [disabled]
+  - paragraph: Nothing staged yet
+  - list:
+    - listitem:
+      - paragraph: Calories
+      - paragraph: 0/2,400
+    - listitem:
+      - paragraph: Protein
+      - paragraph: 0/185
+    - listitem:
+      - paragraph: Fat
+      - paragraph: 0/75
+    - listitem:
+      - paragraph: Carbs
+      - paragraph: 0/250
+  - button "Search" [pressed]
+  - button "Scan"
+  - button "Quick"
+  - button "Custom"
+  - paragraph: Recent
+  - paragraph: Nothing here yet — search online, scan, or add a food.
+  - text: Search foods
+  - searchbox "Search foods"
 `;
 
 exports[`accessibility tree > the tab bar names both destinations 1`] = `
 - navigation "Main navigation":
-  - button "Notes"
-  - button "Add a note"
-  - button "Settings"
+  - button "Dashboard"
+  - button "Food log"
+  - button "Log food"
+  - button "Strategy"
+  - button "More"
 `;

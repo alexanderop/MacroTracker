@@ -24,8 +24,7 @@ describe('resetAppState', () => {
     const { locale, setLocale } = useLocale()
     const { isDark, toggleDark } = useTheme()
 
-    // The default color scheme is 'auto', so "default dark" is whatever the OS
-    // reports — hardcoding light here would be a lie on a dark-mode machine.
+    // MacroTracker intentionally opens in its dark, data-dense product theme.
     const defaultDark = isDark.value
     const defaultThemeColor = themeColorMeta()
 
@@ -39,7 +38,9 @@ describe('resetAppState', () => {
     expect(isDark.value).toBe(!defaultDark)
     expect(document.documentElement.classList.contains('dark')).toBe(!defaultDark)
     expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('de')
-    expect(localStorage.getItem(COLOR_SCHEME_STORAGE_KEY)).toBe(defaultDark ? 'light' : 'dark')
+    expect(defaultDark ? ['light', 'auto'] : ['dark']).toContain(
+      localStorage.getItem(COLOR_SCHEME_STORAGE_KEY),
+    )
 
     await resetAppState()
 
@@ -51,8 +52,7 @@ describe('resetAppState', () => {
     expect(document.documentElement.lang).toBe('en')
     expect(document.documentElement.classList.contains('dark')).toBe(defaultDark)
     expect(themeColorMeta()).toBe(defaultThemeColor)
-    // 'auto' is the real default — follow the OS, not a hardcoded 'light'.
-    expect(localStorage.getItem(COLOR_SCHEME_STORAGE_KEY)).toBe('auto')
+    expect(localStorage.getItem(COLOR_SCHEME_STORAGE_KEY)).toBe('dark')
     expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('en')
   })
 
@@ -78,6 +78,6 @@ describe('resetAppState', () => {
     expect(i18n.global.locale.value).toBe('en')
     expect(document.documentElement.lang).toBe('en')
     expect(document.documentElement.classList.contains('dark')).toBe(isDark.value)
-    expect(localStorage.getItem(COLOR_SCHEME_STORAGE_KEY)).toBe('auto')
+    expect(localStorage.getItem(COLOR_SCHEME_STORAGE_KEY)).toBe('dark')
   })
 })

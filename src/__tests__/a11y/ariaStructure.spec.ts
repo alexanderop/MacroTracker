@@ -1,4 +1,4 @@
-import { describe, expect } from 'vitest'
+import { describe, expect, onTestFinished, vi } from 'vitest'
 import { it } from '../fixtures'
 
 /**
@@ -18,13 +18,28 @@ import { it } from '../fixtures'
  * Rebaseline deliberately with `pnpm test:a11y -- --update`.
  */
 describe('accessibility tree', () => {
-  it('the tab bar names both destinations', async ({ notes }) => {
-    await expect.element(notes.tabBar).toMatchAriaSnapshot()
+  it('the tab bar names both destinations', async ({ dashboard }) => {
+    await expect.element(dashboard.tabBar).toMatchAriaSnapshot()
   })
 
-  it('the quick-add sheet is a labelled dialog with a labelled form', async ({ notes }) => {
-    await notes.openQuickAdd()
+  /**
+   * The clock is frozen because the sheet's header names the day it is logging
+   * against, and an ARIA snapshot records text. Without this the baseline is
+   * correct for exactly one day and then fails every morning — which is how a
+   * snapshot stops being read and starts being re-recorded.
+   *
+   * Only `Date` is faked: the spec still waits on a lazily-loaded component and
+   * on CSS transitions, and a fake `setTimeout` would hang both.
+   */
+  it('the food sheet is a labelled dialog with a labelled search', async ({ dashboard }) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 0, 15, 12))
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
 
-    await expect.element(notes.quickAdd.root).toMatchAriaSnapshot()
+    await dashboard.openQuickAdd()
+
+    await expect.element(dashboard.quickAdd.root).toMatchAriaSnapshot()
   })
 })

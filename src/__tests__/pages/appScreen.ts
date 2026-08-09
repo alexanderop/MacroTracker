@@ -20,7 +20,7 @@ import { UpdatePrompt } from './updatePrompt'
  *   reaches for `[data-testid]` has stopped testing what a user can find.
  * - **They stop at the UI.** Assertions about IndexedDB stay in the spec:
  *   that a note survived to disk is the point of the test, not a detail of
- *   the page. `notesFlow.spec.ts` is the worked example.
+ *   the page. `nutritionFlow.spec.ts` is the worked example.
  *
  * One class per screen, mirroring `src/views/`; nested parts (the quick-add
  * sheet) get their own object, mirroring the component that renders them.

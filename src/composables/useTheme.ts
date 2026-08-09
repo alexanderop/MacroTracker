@@ -4,17 +4,16 @@ import { watch } from 'vue'
 import { applyThemeColor } from '@/lib/themeColor'
 
 /**
- * VueUse's own defaults for `useDark`, spelled out here because the reset
- * below has to restore the *true* default — `'auto'` (follow the OS), not a
- * hardcoded `'light'`.
+ * The product opens in its reference-matching charcoal appearance. People can
+ * still choose light mode in Settings; this only controls a fresh install.
  */
 export const COLOR_SCHEME_STORAGE_KEY = 'vueuse-color-scheme'
-const DEFAULT_COLOR_SCHEME: BasicColorSchema = 'auto'
+const DEFAULT_COLOR_SCHEME: BasicColorSchema = 'dark'
 
 // Module-scoped, mirroring useLocale: one source of truth for every consumer,
 // one storage listener, and the persisted choice applied exactly once on first
 // import. Owning the backing storage ref (instead of letting useDark create it
-// from `storageKey`) is what makes `resetThemeState()` able to write 'auto' —
+// from `storageKey`) is what makes `resetThemeState()` able to write 'dark' —
 // the `isDark` writable computed can only ever express 'light' or 'dark'.
 const colorScheme = useStorage<BasicColorSchema>(COLOR_SCHEME_STORAGE_KEY, DEFAULT_COLOR_SCHEME)
 const isDark = useDark({ storageRef: colorScheme })
@@ -35,7 +34,7 @@ export function useTheme() {
 }
 
 /**
- * Restore the theme to its default (`'auto'` — follow the OS preference).
+ * Restore the theme to its product default (`'dark'`).
  *
  * The store convention for global state is `$reset()`; composables backed by
  * module-scoped refs need the same escape hatch, because `localStorage.clear()`

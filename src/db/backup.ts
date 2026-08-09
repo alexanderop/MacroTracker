@@ -1,72 +1,76 @@
 import { DateTime, Effect, Schema } from 'effect'
-import { StoredDbNote, toNote } from './converters'
+import { StoredFood, StoredFoodEntry, StoredWeightEntry } from './converters'
 import { BackupInvalidError, type DatabaseError } from './errors'
-import { NotesRepo } from './repositories/notes'
+import { NutritionRepo } from './repositories/nutrition'
 
+/** What `exportData` writes. Older versions are still *read* — see below. */
 const BACKUP_VERSION = 2 as const
 
-// `StoredDbNote` is the same schema the repository decodes rows with, so a
-// backup accepts exactly the shapes this app has ever written — current (v2)
-// and legacy (v1), normalized by the converter on import. Sharing it is what
-// keeps "The Long Now" honest: a field added to a note cannot reach disk
-// while quietly dropping out of every export.
+/**
+ * Every payload version this app has ever written, in one schema.
+ *
+ * The version is a literal union and `foods` is optional rather than there being
+ * a schema per version, because a backup is the one path that reaches the
+ * database *around* the Dexie migration: a file exported before the food library
+ * existed can be imported tomorrow, and refusing it would strand the user's own
+ * data behind a version number. `StoredFoodEntry` already accepts the v1 entry
+ * shape for the same reason, so the only thing v2 added here is the table.
+ */
 const BackupSchema = Schema.Struct({
-  app: Schema.Literal('vue-pwa-starter'),
+  app: Schema.Literal('macro-tracker'),
   version: Schema.Literals([1, BACKUP_VERSION]),
   exportedAt: Schema.String,
-  notes: Schema.Array(StoredDbNote),
+  foods: Schema.optionalKey(Schema.Array(StoredFood)),
+  foodEntries: Schema.Array(StoredFoodEntry),
+  weightEntries: Schema.Array(StoredWeightEntry),
 })
 
-export type BackupPayload = (typeof BackupSchema)['Type']
-
+export type BackupPayload = typeof BackupSchema.Type
 const decodePayload = Schema.decodeUnknownEffect(BackupSchema)
 
-/**
- * Pure validation: unknown JSON in, typed payload or BackupInvalidError out.
- * No IndexedDB involved, which is what makes the import rules testable in
- * the Node unit tier.
- */
 export const decodeBackup = (payload: unknown): Effect.Effect<BackupPayload, BackupInvalidError> =>
   decodePayload(payload).pipe(
     Effect.mapError((error) => new BackupInvalidError({ message: error.message })),
   )
 
-/**
- * Reads every note and builds the payload *through* `BackupSchema` rather
- * than casting an object literal into its shape. The notes were already
- * validated on the way out of the repository, so this is trusted
- * construction — `make` is the right form, and it fails loudly if the payload
- * and the schema ever disagree (bumping `BACKUP_VERSION` past what
- * `Schema.Literals` accepts, say). A cast would have shipped that mismatch.
- */
-export const exportData: Effect.Effect<BackupPayload, DatabaseError, NotesRepo> = Effect.gen(
+export const exportData: Effect.Effect<BackupPayload, DatabaseError, NutritionRepo> = Effect.gen(
   function* () {
-    const repo = yield* NotesRepo
-    const notes = yield* repo.list()
+    const nutrition = yield* NutritionRepo
+    const foods = yield* nutrition.listFoods()
+    const foodEntries = yield* nutrition.listFood()
+    const weightEntries = yield* nutrition.listWeights()
     const now = yield* DateTime.now
     return BackupSchema.make({
-      app: 'vue-pwa-starter',
+      app: 'macro-tracker',
       version: BACKUP_VERSION,
       exportedAt: DateTime.formatIso(now),
-      notes,
+      foods,
+      foodEntries,
+      weightEntries,
     })
   },
-).pipe(
-  // Stryker disable next-line StringLiteral: the span name is observability, not behavior — no unit test should assert it
-  Effect.withSpan('Backup.exportData'),
-)
+).pipe(Effect.withSpan('Backup.exportData'))
 
-/**
- * Validates and imports a backup payload; existing rows with matching ids
- * are overwritten. Fails with BackupInvalidError for anything that is not a
- * backup file and DatabaseError if the write itself fails — both visible in
- * the type. Returns the number of imported notes.
- */
-// Stryker disable next-line StringLiteral: the span name is observability, not behavior — no unit test should assert it
 export const importData = Effect.fn('Backup.importData')(function* (payload: unknown) {
   const backup = yield* decodeBackup(payload)
-  const repo = yield* NotesRepo
-  const notes = backup.notes.map(toNote)
-  yield* repo.putMany(notes)
-  return notes.length
+  const nutrition = yield* NutritionRepo
+  // The library first: an entry restored ahead of the food it names would point
+  // at nothing for as long as the two writes are apart.
+  yield* nutrition.putFoods(backup.foods ?? [])
+  yield* nutrition.putFood(backup.foodEntries.map((entry) => ({ ...entry, ...defaults(entry) })))
+  yield* nutrition.putWeights(backup.weightEntries)
+  return backup.foodEntries.length + backup.weightEntries.length
 })
+
+/**
+ * Fill the v2 fields a v1 file has none of, so what lands on disk is already the
+ * current shape. The read path normalises anyway — this only spares every future
+ * read of an imported row from doing it again.
+ */
+function defaults(entry: typeof StoredFoodEntry.Type) {
+  return {
+    brand: entry.brand ?? null,
+    grams: entry.grams ?? null,
+    foodId: entry.foodId ?? null,
+  }
+}

@@ -23,33 +23,27 @@ describe.each(THEMES)('accessibility, %s theme', (mode) => {
     if (mode === 'dark') await theme.dark()
   }
 
-  it(`${SWEEPS.notesHome} has no violations`, async ({ notes, theme }) => {
+  it(`${SWEEPS.dashboard} has no violations`, async ({ dashboard, theme }) => {
     await applyTheme(theme)
 
-    await assertNoViolations(notes.container)
+    await assertNoViolations(dashboard.container)
   })
 
-  it(`${SWEEPS.notesHomeWithNote} has no violations`, async ({ notes, theme }) => {
+  it(`${SWEEPS.dashboardWithFood} has no violations`, async ({ dashboard, theme }) => {
     await applyTheme(theme)
-    // The empty state is what the plain notes-home sweep grades, so a note has
-    // to be created for NoteCard to be on screen at all. Pinned, because that
-    // is the card's other half: a "Pinned" marker and an Unpin control.
-    await notes.addNote({ title: 'Quarterly plan', body: 'Ship the offline sync.' })
-    await notes.pinNote('Quarterly plan')
-    await notes.expectPinned('Quarterly plan')
+    await dashboard.addFood({ name: 'Greek yoghurt', calories: '240', protein: '25' })
 
-    await assertNoViolations(notes.container)
+    await assertNoViolations(dashboard.container)
   })
 
-  it(`${SWEEPS.toast} has no violations`, async ({ notes, theme }) => {
+  it(`${SWEEPS.toast} has no violations`, async ({ dashboard, theme }) => {
     await applyTheme(theme)
     // A toast is only ever on screen for a moment, which is exactly why it is
     // swept: it is the one piece of UI a reviewer never sits and looks at.
-    await notes.addNote({ title: 'Groceries' })
-    await notes.deleteNote('Groceries')
-    await notes.expectToast('Note deleted')
+    await dashboard.addFood({ name: 'Groceries', calories: '100' })
+    await dashboard.expectToast('1 logged')
 
-    await assertNoViolations(notes.container)
+    await assertNoViolations(dashboard.container)
   })
 
   it(`${SWEEPS.settings} has no violations`, async ({ settings, theme }) => {
@@ -58,38 +52,107 @@ describe.each(THEMES)('accessibility, %s theme', (mode) => {
     await assertNoViolations(settings.container)
   })
 
-  it(`${SWEEPS.quickAdd} has no violations`, async ({ notes, theme }) => {
+  it(`${SWEEPS.quickAdd} has no violations`, async ({ dashboard, theme }) => {
     await applyTheme(theme)
     // openQuickAdd waits for the lazy-loaded sheet, so axe gets it mounted.
-    await notes.openQuickAdd()
+    await dashboard.openQuickAdd()
 
-    await assertNoViolations(notes.quickAdd.root.element())
+    await assertNoViolations(dashboard.quickAdd.root.element())
   })
 
-  it(`${SWEEPS.installBanner} has no violations`, async ({ notes, theme }) => {
+  it(`${SWEEPS.foodSheetStaged} has no violations`, async ({ dashboard, theme }) => {
     await applyTheme(theme)
-    stubInstallPromptAvailable()
-    await notes.install.expectVisible()
+    // A food in the library and one in the basket: the result row, the tray
+    // chip, its grams editor and the staged half of the budget bars are all on
+    // screen only in this state.
+    await dashboard.addFood({ name: 'Skyr', grams: '150', calories: '95', protein: '17' })
+    await dashboard.openQuickAdd()
+    await dashboard.quickAdd.stageFromLibrary('Skyr')
+    await dashboard.quickAdd.stagedChip('Skyr').click()
 
-    await assertNoViolations(notes.container)
+    await assertNoViolations(dashboard.quickAdd.root.element())
   })
 
-  it(`${SWEEPS.installDialog} has no violations`, async ({ notes, theme }) => {
+  it(`${SWEEPS.foodSheetQuick} has no violations`, async ({ dashboard, theme }) => {
+    await applyTheme(theme)
+    await dashboard.openQuickAdd()
+    await dashboard.quickAdd.openTab('Quick')
+
+    await assertNoViolations(dashboard.quickAdd.root.element())
+  })
+
+  it(`${SWEEPS.foodSheetCustom} has no violations`, async ({ dashboard, theme }) => {
+    await applyTheme(theme)
+    await dashboard.openQuickAdd()
+    await dashboard.quickAdd.openTab('Custom')
+
+    await assertNoViolations(dashboard.quickAdd.root.element())
+  })
+
+  /**
+   * The test browser has `BarcodeDetector` but no camera, so this renders the
+   * scanner's camera-unavailable branch — which is also what a user who denied
+   * the permission sees, and the one branch whose copy has to be readable.
+   */
+  it(`${SWEEPS.foodSheetScan} has no violations`, async ({ dashboard, theme }) => {
+    await applyTheme(theme)
+    await dashboard.openQuickAdd()
+    await dashboard.quickAdd.openTab('Scan')
+    await dashboard.quickAdd.expectScannerReady()
+
+    await assertNoViolations(dashboard.quickAdd.root.element())
+  })
+
+  it(`${SWEEPS.weightSheet} has no violations`, async ({ dashboard, theme }) => {
+    await applyTheme(theme)
+    await dashboard.openInsights()
+    await dashboard.openWeightSheet()
+
+    await assertNoViolations(dashboard.weight.root.element())
+  })
+
+  it(`${SWEEPS.foodLog} has no violations`, async ({ dashboard, theme }) => {
+    await applyTheme(theme)
+    await dashboard.openFoodLog()
+    await assertNoViolations(dashboard.container)
+  })
+
+  it(`${SWEEPS.insights} has no violations`, async ({ dashboard, theme }) => {
+    await applyTheme(theme)
+    await dashboard.openInsights()
+    await assertNoViolations(dashboard.container)
+  })
+
+  it(`${SWEEPS.strategy} has no violations`, async ({ dashboard, theme }) => {
+    await applyTheme(theme)
+    await dashboard.openStrategy()
+    await assertNoViolations(dashboard.container)
+  })
+
+  it(`${SWEEPS.installBanner} has no violations`, async ({ dashboard, theme }) => {
     await applyTheme(theme)
     stubInstallPromptAvailable()
-    await notes.install.expectVisible()
+    await dashboard.install.expectVisible()
+
+    await assertNoViolations(dashboard.container)
+  })
+
+  it(`${SWEEPS.installDialog} has no violations`, async ({ dashboard, theme }) => {
+    await applyTheme(theme)
+    stubInstallPromptAvailable()
+    await dashboard.install.expectVisible()
     // openDialog waits for the lazy-loaded dialog, so axe gets it mounted.
-    await notes.install.openDialog()
+    await dashboard.install.openDialog()
 
-    await assertNoViolations(notes.install.dialog.element())
+    await assertNoViolations(dashboard.install.dialog.element())
   })
 
-  it(`${SWEEPS.updateBanner} has no violations`, async ({ notes, theme }) => {
+  it(`${SWEEPS.updateBanner} has no violations`, async ({ dashboard, theme }) => {
     await applyTheme(theme)
     stubUpdateAvailable()
-    await notes.update.expectVisible()
+    await dashboard.update.expectVisible()
 
-    await assertNoViolations(notes.container)
+    await assertNoViolations(dashboard.container)
   })
 })
 
@@ -97,8 +160,8 @@ describe.each(THEMES)('accessibility, %s theme', (mode) => {
 // landmark structure, heading-one, region. These run against the document
 // so they actually execute; see the helper for what is and isn't included.
 describe('page structure', () => {
-  it('notes home has a sound page structure', async ({ notes }) => {
-    await assertNoPageLevelViolations(notes)
+  it('dashboard has a sound page structure', async ({ dashboard }) => {
+    await assertNoPageLevelViolations(dashboard)
   })
 
   it('settings has a sound page structure', async ({ settings }) => {

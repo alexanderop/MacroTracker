@@ -2,7 +2,10 @@ import type { RouteRecordRaw, Router, RouterHistory } from 'vue-router'
 import { createRouter, createWebHistory } from 'vue-router'
 
 export const RouteNames = {
-  notes: 'notes',
+  dashboard: 'dashboard',
+  foodLog: 'food-log',
+  insights: 'insights',
+  strategy: 'strategy',
   settings: 'settings',
 } as const
 
@@ -21,8 +24,23 @@ declare module 'vue-router' {
 const routes: Array<RouteRecordRaw> = [
   {
     path: '/',
-    name: RouteNames.notes,
-    component: () => import('@/views/NotesView.vue'),
+    name: RouteNames.dashboard,
+    component: () => import('@/views/DashboardView.vue'),
+  },
+  {
+    path: '/food-log',
+    name: RouteNames.foodLog,
+    component: () => import('@/views/FoodLogView.vue'),
+  },
+  {
+    path: '/insights',
+    name: RouteNames.insights,
+    component: () => import('@/views/InsightsView.vue'),
+  },
+  {
+    path: '/strategy',
+    name: RouteNames.strategy,
+    component: () => import('@/views/StrategyView.vue'),
   },
   {
     path: '/settings',

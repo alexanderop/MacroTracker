@@ -1,60 +1,65 @@
 import Dexie, { type Table } from 'dexie'
-import type { Types } from 'effect'
-import type { StoredDbNote } from './converters'
+import type { StoredFood, StoredFoodEntry, StoredWeightEntry } from './converters'
 
-/**
- * Dexie tables and migrations. The *shape* of a note lives in converters.ts,
- * as a Schema that this file's table typing derives from — a type here and a
- * schema there would be two descriptions of the same row, free to drift.
- *
- * The table is typed `StoredDbNote`, not `DbNote`: rows written by schema v1
- * lack `pinned` and `updatedAt`. The upgrade below backfills live rows, but
- * old JSON backups can re-introduce v1 rows at import time, so every read
- * still goes through the decode-and-normalize path in converters.ts. Keeping
- * the stored type honest about optionality is what makes the compiler enforce
- * that.
- */
+/** A `foodEntries` row mid-upgrade: the v2 fields present, absent, or being set. */
+interface UpgradableFoodEntry {
+  brand?: string | null
+  grams?: number | null
+  foodId?: string | null
+}
 
-class StarterDatabase extends Dexie {
-  notes!: Table<StoredDbNote, string>
+class MacroTrackerDatabase extends Dexie {
+  foods!: Table<StoredFood, string>
+  foodEntries!: Table<StoredFoodEntry, string>
+  weightEntries!: Table<StoredWeightEntry, string>
 
   constructor() {
-    super('vue-pwa-starter')
-
-    // v1: original shape — only id and a createdAt index.
+    super('macro-tracker')
     this.version(1).stores({
-      notes: 'id, createdAt',
+      foodEntries: 'id, loggedAt, meal',
+      weightEntries: 'id, loggedAt',
     })
 
-    // v2: adds `pinned` and `updatedAt`. The upgrade backfills existing rows
-    // so post-upgrade data is complete; the converter guards everything else.
-    // This is the pattern to copy for your own schema changes: bump the
-    // version, migrate forward, and keep reads defensive for data that
-    // bypasses the migration (imports, sync).
+    /**
+     * v2 — the reusable food library, and the provenance an entry needs to have
+     * come from one.
+     *
+     * `foods` is a new table, so it only has to appear in the current version's
+     * `stores()`; there is nothing on disk to rewrite. `foodEntries` is the
+     * changed one, and the `upgrade()` below is only half of the answer: it sees
+     * exactly the rows that were in this browser at update time. A v1 backup
+     * imported next week, or a row from a future sync peer, never passes through
+     * it — which is why `StoredFoodEntry` keeps these three fields optional and
+     * `toFoodEntry` fills them on every read. Migration and converter, always
+     * both; see docs/local-first.md.
+     */
     this.version(2)
       .stores({
-        notes: 'id, createdAt, updatedAt',
+        foods: 'id, lastUsedAt, name',
+        foodEntries: 'id, loggedAt, meal, foodId',
+        weightEntries: 'id, loggedAt',
       })
-      .upgrade(async (tx) => {
-        // Dexie's `modify` edits rows in place, and a schema-derived type is
-        // readonly — this is the one place that writes through it.
-        await tx
-          .table<Types.Mutable<StoredDbNote>>('notes')
+      .upgrade((transaction) =>
+        transaction
+          .table('foodEntries')
           .toCollection()
-          .modify((note) => {
-            note.pinned ??= false
-            note.updatedAt ??= note.createdAt
-          })
-      })
+          // Typed as the mutable v1 shape rather than `StoredFoodEntry`, whose
+          // fields are readonly by way of the schema: rewriting rows in place is
+          // exactly what an upgrade does, and the row on the way in is by
+          // definition not yet the current type.
+          .modify((entry: UpgradableFoodEntry) => {
+            // `null`, not a guessed portion: a v1 entry recorded macros, not a
+            // weighed serving, and there is no honest number to invent here.
+            entry.brand ??= null
+            entry.grams ??= null
+            entry.foodId ??= null
+          }),
+      )
   }
 }
 
-export const db = new StarterDatabase()
+export const db = new MacroTrackerDatabase()
 
-/**
- * Deletes and reopens the database. Used by tests for isolation; also the
- * seam for a "delete all data" action.
- */
 export async function resetDatabase(): Promise<void> {
   await db.delete()
   await db.open()

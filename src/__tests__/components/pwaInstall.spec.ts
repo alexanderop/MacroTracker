@@ -14,58 +14,62 @@ import { stubInstallPromptAvailable } from '../helpers/installEvent'
  * first one pins.
  */
 describe('install hint', () => {
-  it('stays away when the browser never offers an install', async ({ notes }) => {
+  it('stays away when the browser never offers an install', async ({ dashboard }) => {
     // No event dispatched. A banner here would be a promise the app cannot
     // keep: there is nothing to prompt with and no instructions that fit.
-    await notes.install.expectNeverAppears()
+    await dashboard.install.expectNeverAppears()
   })
 
-  it('appears once the browser says the app is installable', async ({ notes }) => {
+  it('appears once the browser says the app is installable', async ({ dashboard }) => {
     stubInstallPromptAvailable()
 
-    await notes.install.expectVisible()
+    await dashboard.install.expectVisible()
   })
 
-  it('hands the deferred event back to the browser when the user accepts', async ({ notes }) => {
+  it('hands the deferred event back to the browser when the user accepts', async ({
+    dashboard,
+  }) => {
     const stub = stubInstallPromptAvailable('accepted')
-    await notes.install.expectVisible()
+    await dashboard.install.expectVisible()
 
-    await notes.install.openDialog()
-    await notes.install.confirmInstall()
+    await dashboard.install.openDialog()
+    await dashboard.install.confirmInstall()
 
     // The point of stashing the event: the app, not Chromium's infobar, is
     // what ends up triggering the real install dialog.
     await expect.poll(() => stub.promptCalls()).toBe(1)
   })
 
-  it('closes itself for good once the install is accepted', async ({ notes }) => {
+  it('closes itself for good once the install is accepted', async ({ dashboard }) => {
     stubInstallPromptAvailable('accepted')
-    await notes.install.expectVisible()
+    await dashboard.install.expectVisible()
 
-    await notes.install.openDialog()
-    await notes.install.confirmInstall()
+    await dashboard.install.openDialog()
+    await dashboard.install.confirmInstall()
 
-    await notes.install.expectDialogClosed()
-    await notes.install.expectHidden()
+    await dashboard.install.expectDialogClosed()
+    await dashboard.install.expectHidden()
   })
 
-  it('keeps the dialog open when the user backs out of the browser prompt', async ({ notes }) => {
+  it('keeps the dialog open when the user backs out of the browser prompt', async ({
+    dashboard,
+  }) => {
     stubInstallPromptAvailable('dismissed')
-    await notes.install.expectVisible()
+    await dashboard.install.expectVisible()
 
-    await notes.install.openDialog()
-    await notes.install.confirmInstall()
+    await dashboard.install.openDialog()
+    await dashboard.install.confirmInstall()
 
     // Declining Chromium's dialog is not declining ours — the user may have
     // mis-tapped, and the steps are still what they came for.
-    await notes.install.expectDialogOpen()
+    await dashboard.install.expectDialogOpen()
   })
 
-  it('remembers "Not now" past a reload', async ({ notes }) => {
+  it('remembers "Not now" past a reload', async ({ dashboard }) => {
     stubInstallPromptAvailable()
-    await notes.install.expectVisible()
+    await dashboard.install.expectVisible()
 
-    await notes.install.dismiss()
+    await dashboard.install.dismiss()
 
     // Asserting the persisted flag, not just the hidden banner: a dismissal
     // that only lives in memory would come back on the next launch, which is

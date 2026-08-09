@@ -1,5 +1,5 @@
 {
-  "name": "vue-pwa-starter",
+  "name": "macro-tracker",
   "type": "module",
   "version": "0.1.0",
   "private": true,
@@ -48,6 +48,9 @@
     "@vueuse/core": "catalog:frontend",
     "class-variance-authority": "catalog:ui",
     "clsx": "catalog:ui",
+    "d3-array": "catalog:ui",
+    "d3-scale": "catalog:ui",
+    "d3-shape": "catalog:ui",
     "dexie": "catalog:frontend",
     "effect": "catalog:frontend",
     "reka-ui": "catalog:ui",
@@ -67,6 +70,9 @@
     "@stryker-mutator/core": "catalog:testing",
     "@stryker-mutator/vitest-runner": "catalog:testing",
     "@tsconfig/node22": "catalog:build",
+    "@types/d3-array": "catalog:build",
+    "@types/d3-scale": "catalog:build",
+    "@types/d3-shape": "catalog:build",
     "@types/node": "catalog:build",
     "@vite-pwa/assets-generator": "catalog:build",
     "@vitejs/plugin-vue": "catalog:build",
@@ -108,7 +114,7 @@
     {
       "name": "production JavaScript",
       "path": "dist/assets/*.js",
-      "limit": "170 kB"
+      "limit": "197 kB"
     }
   ],
   "lint-staged": {

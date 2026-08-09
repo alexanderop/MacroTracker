@@ -11,24 +11,35 @@
  * accept only programs whose error channel is `never`:
  *
  * - Reads that drive the UI are atoms built on `dbRuntime`
- *   (`src/features/notes/atoms.ts` is the worked example); wire them with
- *   `Atom.withReactivity([NOTES_KEY])` so writes refresh them.
+ *   (`src/features/nutrition/atoms.ts` is the worked example); wire them
+ *   with `Atom.withReactivity([NUTRITION_KEY])` so writes refresh them.
  * - Writes run through the `dbMutation` fn atom, which invalidates
- *   `NOTES_KEY` after the program lands.
+ *   `NUTRITION_KEY` after the program lands.
  * - `runDb` remains the imperative edge for programs that read and leave
  *   (backup export, test assertions) — nothing there to invalidate.
  */
-export { dbMutation, dbRuntime, NOTES_KEY } from './atoms'
+export { dbMutation, dbRuntime, NUTRITION_KEY } from './atoms'
 export { exportData, importData } from './backup'
-export type { Note, NoteDraft } from './converters'
-export { isNoteDraft } from './converters'
-export { BackupInvalidError, DatabaseError, NoteInvalidError } from './errors'
+export type {
+  Food,
+  FoodDraft,
+  FoodEntry,
+  FoodEntryDraft,
+  FoodLogItem,
+  MacroRates,
+  Meal,
+  WeightEntry,
+  WeightEntryDraft,
+} from './converters'
+export { isWeightEntryDraft } from './converters'
 export {
-  createNote,
-  deleteNote,
-  listNotes,
-  toggleNotePinned,
-  updateNote,
-} from './repositories/notes'
+  commitFoodLog,
+  createFoodEntry,
+  createWeightEntry,
+  deleteFoodEntry,
+  listFoodEntries,
+  listFoods,
+  listWeightEntries,
+} from './repositories/nutrition'
 export { runDb } from './runtime'
 export { resetDatabase } from './schema'

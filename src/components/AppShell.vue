@@ -46,31 +46,31 @@ function navigate(routeName: string): void {
 
 <template>
   <div class="flex h-dvh flex-col bg-background">
-    <main class="flex-1 overflow-y-auto">
+    <main tabindex="0" class="flex-1 overflow-y-auto focus-visible:outline-none">
       <slot />
     </main>
 
     <nav
       v-if="!hideNavigation"
       :aria-label="t('nav.ariaLabel')"
-      class="sticky bottom-0 border-t bg-card safe-area-bottom"
+      class="sticky bottom-0 z-30 border-t border-border/80 bg-background/96 backdrop-blur-xl safe-area-bottom"
     >
       <div class="flex justify-around">
         <button
           v-for="item in leftItems"
           :key="item.routeName"
           type="button"
-          class="flex min-h-touch-target flex-1 flex-col items-center justify-center px-2 py-3 transition-colors"
+          class="relative flex min-h-touch-target flex-1 flex-col items-center justify-center px-2 py-2 transition-colors"
           :class="
             isActive(item.routeName)
-              ? 'border-t-2 border-primary text-primary'
+              ? 'text-foreground'
               : 'text-muted-foreground hover:text-foreground'
           "
           :aria-current="isActive(item.routeName) ? 'page' : undefined"
           @click="navigate(item.routeName)"
         >
-          <component :is="item.icon" :size="24" class="mb-1" aria-hidden="true" />
-          <span class="text-xs font-medium">{{ item.label }}</span>
+          <component :is="item.icon" :size="20" class="mb-1" aria-hidden="true" />
+          <span class="text-[0.625rem] font-semibold">{{ item.label }}</span>
         </button>
 
         <slot name="center-action" />
@@ -79,17 +79,17 @@ function navigate(routeName: string): void {
           v-for="item in rightItems"
           :key="item.routeName"
           type="button"
-          class="flex min-h-touch-target flex-1 flex-col items-center justify-center px-2 py-3 transition-colors"
+          class="relative flex min-h-touch-target flex-1 flex-col items-center justify-center px-2 py-2 transition-colors"
           :class="
             isActive(item.routeName)
-              ? 'border-t-2 border-primary text-primary'
+              ? 'text-foreground'
               : 'text-muted-foreground hover:text-foreground'
           "
           :aria-current="isActive(item.routeName) ? 'page' : undefined"
           @click="navigate(item.routeName)"
         >
-          <component :is="item.icon" :size="24" class="mb-1" aria-hidden="true" />
-          <span class="text-xs font-medium">{{ item.label }}</span>
+          <component :is="item.icon" :size="20" class="mb-1" aria-hidden="true" />
+          <span class="text-[0.625rem] font-semibold">{{ item.label }}</span>
         </button>
       </div>
     </nav>

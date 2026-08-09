@@ -31,14 +31,8 @@ export class BackupInvalidError extends Schema.TaggedError<BackupInvalidError>()
   },
 ) {}
 
-/**
- * A note draft broke a domain rule — today, an empty title. The rule lives in
- * the repository rather than in the form, so it holds for every caller;
- * carrying it as its own tag lets a form say "title required" instead of
- * showing the generic "could not be saved".
- */
-export class NoteInvalidError extends Schema.TaggedError<NoteInvalidError>()(
-  'Db.NoteInvalidError',
+export class NutritionInvalidError extends Schema.TaggedError<NutritionInvalidError>()(
+  'Db.NutritionInvalidError',
   {
     message: Schema.String,
   },

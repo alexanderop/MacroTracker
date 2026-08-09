@@ -4,8 +4,8 @@
  * media-scoped tags in index.html — keep all three in step.
  */
 const THEME_COLORS = {
-  light: '#ffffff',
-  dark: '#0a0a0a',
+  light: '#f4f4f2',
+  dark: '#171717',
 } as const
 
 /**

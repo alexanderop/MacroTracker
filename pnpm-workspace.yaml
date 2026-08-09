@@ -1,6 +1,9 @@
 catalogs:
   build:
     '@tsconfig/node22': ^22.0.5
+    '@types/d3-array': ^3.2.2
+    '@types/d3-scale': ^4.0.9
+    '@types/d3-shape': ^3.1.8
     '@types/node': ^26.0.0
     '@vite-pwa/assets-generator': ^1.0.2
     '@vitejs/plugin-vue': ^6.0.8
@@ -66,6 +69,12 @@ catalogs:
     '@tailwindcss/vite': ^4.3.3
     class-variance-authority: ^0.7.1
     clsx: ^2.1.1
+    # The chart layer's maths, and nothing else. d3-selection / d3-transition
+    # are deliberately absent: Vue's template renders the SVG, d3 only turns
+    # numbers into path strings and tick positions. See docs/charts.md.
+    d3-array: ^3.2.4
+    d3-scale: ^4.0.2
+    d3-shape: ^3.2.0
     reka-ui: ^2.10.1
     tailwind-merge: ^3.6.0
     tailwindcss: ^4.3.3

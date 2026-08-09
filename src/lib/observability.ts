@@ -33,7 +33,7 @@ import { OtlpLogger, OtlpSerialization, OtlpTracer } from 'effect/unstable/obser
  */
 const endpoint = import.meta.env.VITE_OTLP_URL
 
-const resource = { serviceName: 'vue-pwa-starter' }
+const resource = { serviceName: 'macro-tracker' }
 
 /**
  * Tracer and logger over one shared OTLP transport.
